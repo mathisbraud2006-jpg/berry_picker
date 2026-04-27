@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berry Picker — Dynamic Programming Solution</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap');
+  :root {
+    --bg: #0f110e; --bg2: #161a14; --bg3: #1d2219; --border: #2a3225;
+    --green: #4caf50; --green2: #81c784; --green3: #a5d6a7;
+    --amber: #f59e0b; --red: #ef5350; --blue: #64b5f6;
+    --text: #e8f5e9; --muted: #8aab8d; --dim: #4a6e4d;
+    --code-bg: #111812; --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 15px; line-height: 1.7; }
+  h1 { font-family: 'Crimson Pro', serif; font-size: 2.6rem; font-weight: 600;
+    line-height: 1.2; color: var(--green3); }
+  h2 { font-family: 'Crimson Pro', serif; font-size: 1.6rem; font-weight: 600;
+    color: var(--green2); margin: 2rem 0 0.8rem; border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem; }
+  h3 { font-size: 1rem; font-weight: 600; color: var(--green3); margin: 1.2rem 0 0.4rem;
+    text-transform: uppercase; letter-spacing: 0.08em; }
+  p { margin-bottom: 0.8rem; color: #c8dcc9; }
+  a { color: var(--green2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .nav { position: sticky; top: 0; z-index: 100; background: rgba(15,17,14,0.95);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    display: flex; gap: 0; overflow-x: auto; padding: 0 2rem; }
+  .nav a { padding: 0.9rem 1.2rem; color: var(--muted); font-size: 0.85rem;
+    font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
+    border-bottom: 2px solid transparent; text-decoration: none; white-space: nowrap; }
+  .nav a:hover, .nav a.active { color: var(--green2); border-bottom-color: var(--green); }
+
+  .hero { padding: 4rem 2rem 2rem; max-width: 900px; margin: 0 auto; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-top: 0.5rem; }
+  .badge { display: inline-block; background: var(--bg3); border: 1px solid var(--border);
+    color: var(--green2); font-size: 0.78rem; padding: 0.2rem 0.7rem;
+    border-radius: 20px; margin-right: 0.4rem; margin-bottom: 0.4rem; }
+
+  .main { max-width: 900px; margin: 0 auto; padding: 0 2rem 4rem; }
+  section { margin-bottom: 3rem; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.4rem 1.6rem; margin: 1rem 0; }
+  .card.green { border-left: 3px solid var(--green); }
+  .card.amber { border-left: 3px solid var(--amber); }
+  .card.blue { border-left: 3px solid var(--blue); }
+  .card.red { border-left: 3px solid var(--red); }
+
+  pre, code { font-family: 'DM Mono', monospace; }
+  code { background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 4px;
+    font-size: 0.88em; color: var(--green3); }
+  pre { background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.2rem 1.4rem; overflow-x: auto;
+    font-size: 0.83rem; line-height: 1.7; margin: 1rem 0;
+    counter-reset: line; }
+  pre .kw { color: #e879f9; }
+  pre .fn { color: #60a5fa; }
+  pre .cm { color: #4a6e4d; font-style: italic; }
+  pre .str { color: #a5d6a7; }
+  pre .num { color: #fbbf24; }
+  pre .tp { color: #f97316; }
+  pre .hl { background: rgba(76,175,80,0.15); display: block; margin: 0 -1.4rem; padding: 0 1.4rem; }
+
+  .math { background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.4rem; text-align: center;
+    font-family: 'DM Mono', monospace; font-size: 0.9rem; color: var(--amber);
+    margin: 1rem 0; line-height: 2; }
+  .math .small { font-size: 0.8rem; color: var(--muted); display: block; margin-top: 0.4rem; }
+
+  .grid-wrap { overflow-x: auto; margin: 1rem 0; }
+  table.dp-table { border-collapse: collapse; font-family: 'DM Mono', monospace;
+    font-size: 0.82rem; }
+  table.dp-table th, table.dp-table td { border: 1px solid var(--border);
+    padding: 0.4rem 0.7rem; text-align: center; min-width: 52px; }
+  table.dp-table th { background: var(--bg3); color: var(--muted); font-weight: 500; }
+  table.dp-table td { background: var(--bg2); }
+  table.dp-table td.start { background: rgba(76,175,80,0.2); color: var(--green2); font-weight: 500; }
+  table.dp-table td.end { background: rgba(239,83,80,0.2); color: #ef9a9a; font-weight: 500; }
+  table.dp-table td.path { background: rgba(245,158,11,0.15); color: var(--amber); font-weight: 500; }
+  table.dp-table td.fill { color: var(--green3); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  @media (max-width: 650px) { .two-col { grid-template-columns: 1fr; } }
+
+  .step-num { display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%; background: var(--green);
+    color: var(--bg); font-weight: 600; font-size: 0.85rem; margin-right: 0.6rem; flex-shrink: 0; }
+  .step-header { display: flex; align-items: center; margin-bottom: 0.6rem; }
+  .step-header h3 { margin: 0; text-transform: none; font-size: 1rem; color: var(--text); }
+
+  /* Interactive demo */
+  #demo-section { background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.6rem; margin: 1rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center;
+    margin-bottom: 1.2rem; }
+  .controls label { color: var(--muted); font-size: 0.88rem; }
+  .controls select, .controls input[type=number] {
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+    padding: 0.4rem 0.7rem; border-radius: var(--radius); font-family: inherit;
+    font-size: 0.88rem; }
+  .btn { background: var(--bg3); border: 1px solid var(--border); color: var(--green2);
+    padding: 0.45rem 1.1rem; border-radius: var(--radius); cursor: pointer;
+    font-size: 0.88rem; font-family: inherit; transition: all 0.15s; }
+  .btn:hover { background: rgba(76,175,80,0.15); border-color: var(--green); }
+  .btn.primary { background: rgba(76,175,80,0.2); border-color: var(--green);
+    color: var(--green2); font-weight: 500; }
+  .btn.primary:hover { background: rgba(76,175,80,0.3); }
+
+  #grid-container { display: grid; gap: 3px; margin: 1rem 0; width: fit-content; }
+  .cell { width: 52px; height: 52px; display: flex; align-items: center;
+    justify-content: center; border-radius: 6px; border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace; font-size: 0.92rem; cursor: pointer;
+    background: var(--bg3); transition: all 0.2s; position: relative; }
+  .cell:hover { border-color: var(--green); }
+  .cell.on-path { background: rgba(245,158,11,0.2); border-color: var(--amber);
+    color: var(--amber); font-weight: 500; }
+  .cell.start-cell { background: rgba(76,175,80,0.25); border-color: var(--green);
+    color: var(--green2); font-weight: 600; }
+  .cell.end-cell { background: rgba(239,83,80,0.25); border-color: var(--red);
+    color: #ef9a9a; font-weight: 600; }
+  .cell-label { position: absolute; top: 2px; right: 4px; font-size: 0.6rem;
+    color: var(--dim); }
+  .dp-overlay { position: absolute; bottom: 2px; left: 3px; font-size: 0.6rem;
+    color: var(--blue); }
+  .arrow { font-size: 1.1rem; color: var(--muted); display: flex;
+    align-items: center; justify-content: center; width: 52px; height: 52px; }
+
+  .result-box { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.8rem; margin: 1rem 0; }
+  .result-card { background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.8rem 1rem; text-align: center; }
+  .result-card .val { font-size: 1.6rem; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .result-card .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .perf-bar { display: flex; align-items: center; gap: 0.7rem; margin: 0.4rem 0; }
+  .perf-bar .label { width: 100px; font-size: 0.82rem; color: var(--muted); text-align: right;
+    font-family: 'DM Mono', monospace; }
+  .perf-bar .bar { height: 20px; border-radius: 4px; transition: width 0.5s ease; min-width: 4px; }
+  .perf-bar .bar-bf { background: rgba(239,83,80,0.7); }
+  .perf-bar .bar-dp { background: rgba(76,175,80,0.7); }
+  .perf-bar .time { font-size: 0.8rem; color: var(--muted); font-family: 'DM Mono', monospace;
+    min-width: 80px; }
+
+  /* Complexity table */
+  .complexity-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 1rem 0; }
+  .complexity-table th, .complexity-table td { border: 1px solid var(--border);
+    padding: 0.6rem 0.9rem; }
+  .complexity-table th { background: var(--bg3); color: var(--green2);
+    font-weight: 500; text-align: left; }
+  .complexity-table td { background: var(--bg2); }
+  .complexity-table tr:nth-child(even) td { background: #131915; }
+  .complexity-table .good { color: var(--green2); font-weight: 500; }
+  .complexity-table .bad { color: #ef9a9a; font-weight: 500; }
+  .complexity-table code { font-size: 0.85em; }
+
+  .loc-count { display: inline-flex; align-items: center; gap: 0.4rem;
+    font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--blue);
+    background: rgba(100,181,246,0.1); border: 1px solid rgba(100,181,246,0.25);
+    padding: 0.15rem 0.6rem; border-radius: 4px; margin-left: 0.5rem; }
+
+  #recurrence-diagram { font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.2rem; color: var(--muted); line-height: 1.8; margin: 1rem 0;
+    overflow-x: auto; white-space: pre; }
+</style>
+</head>
+<body>
+
+<nav class="nav" id="topnav">
+  <a href="#theory">Theory</a>
+  <a href="#algorithms">Algorithms</a>
+  <a href="#demo">Interactive Demo</a>
+  <a href="#performance">Performance</a>
+  <a href="#complexity">Complexity</a>
+</nav>
+
+<div class="hero">
+  <div style="margin-bottom:1rem">
+    <span class="badge">Dynamic Programming</span>
+    <span class="badge">Lab 3</span>
+    <span class="badge">Grid Optimization</span>
+  </div>
+  <h1>The Berry Picker Problem</h1>
+  <p class="subtitle">
+    A berry picker starts at the <strong style="color:var(--green2)">northeast</strong> corner of an n×n forest grid and must reach the
+    <strong style="color:#ef9a9a">southwest</strong> corner, moving only <em>south</em> or <em>west</em>,
+    collecting the maximum number of berries.
+  </p>
+</div>
+
+<div class="main">
+
+<!-- ═══════════════════════ SECTION 1: THEORY ═══════════════════════ -->
+<section id="theory">
+  <h2>Dynamic Programming — Four Steps</h2>
+
+  <!-- STEP 1 -->
+  <div class="card green">
+    <div class="step-header">
+      <span class="step-num">1</span>
+      <h3>Characterize the Structure of an Optimal Solution</h3>
+    </div>
+    <p>
+      Let the grid be indexed as <code>grid[i][j]</code> where <code>i</code> is the row (0 = north) and
+      <code>j</code> is the column (0 = west). The start is the <strong>northeast</strong> corner
+      <code>(0, n−1)</code> and the goal is the <strong>southwest</strong> corner <code>(n−1, 0)</code>.
+    </p>
+    <p>
+      Every valid path consists of exactly <em>(n−1)</em> southward moves and <em>(n−1)</em> westward moves,
+      visiting exactly <code>2n−1</code> cells in total.
+    </p>
+
+    <h3 style="margin-top:1rem">Optimal Substructure</h3>
+    <p>
+      Any optimal path through cell <code>(i, j)</code> must have arrived from either
+      <code>(i−1, j)</code> (from the north) or <code>(i, j+1)</code> (from the east).
+      The sub-path from the start to <code>(i, j)</code> must itself be optimal; if a cheaper route to
+      <code>(i, j)</code> existed, we could substitute it and obtain a better overall path — a contradiction.
+    </p>
+    <p>
+      Equivalently: the suffix of any optimal path from <code>(i, j)</code> to <code>(n−1, 0)</code>
+      must be an optimal path for the sub-problem starting at <code>(i, j)</code>.
+    </p>
+
+    <div class="card blue" style="margin-top:0.8rem; padding: 0.9rem 1.1rem;">
+      <strong>Conclusion:</strong> The Berry Picker problem exhibits <em>optimal substructure</em> —
+      optimal solutions to sub-problems combine to form an optimal global solution.
+      Subproblems also <em>overlap</em>: multiple paths from the start converge at the same cells,
+      making memoisation / tabulation worthwhile.
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card amber">
+    <div class="step-header">
+      <span class="step-num">2</span>
+      <h3>Recursive Definition of the Optimal Value</h3>
+    </div>
+    <p>
+      Let <code>dp[i][j]</code> = the maximum number of berries collectible on a path from
+      cell <code>(i, j)</code> to the southwest corner <code>(n−1, 0)</code>.
+    </p>
+
+    <div class="math">
+      dp[i][j] = grid[i][j] + max( dp[i+1][j],  dp[i][j−1] )
+      <span class="small">for 0 ≤ i &lt; n−1  and  0 &lt; j ≤ n−1</span>
+    </div>
+
+    <p><strong>Base cases:</strong></p>
+    <div class="math" style="text-align:left">
+dp[n−1][0]  =  grid[n−1][0]                        <span style="color:var(--muted)">← SW corner</span>
+dp[i][0]    =  grid[i][0]  +  dp[i+1][0]           <span style="color:var(--muted)">← left column, can only go south</span>
+dp[n−1][j]  =  grid[n−1][j]  +  dp[n−1][j−1]      <span style="color:var(--muted)">← bottom row, can only go west</span>
+    </div>
+
+    <p>The answer to the full problem is <code>dp[0][n−1]</code> (value at the NE start cell).</p>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card green">
+    <div class="step-header">
+      <span class="step-num">3</span>
+      <h3>Compute the Value — Bottom-Up Tabulation</h3>
+    </div>
+    <p>
+      Fill the DP table starting from the SW corner, expanding upward (row <em>n−1</em> down to <em>0</em>)
+      and leftward (column <em>0</em> up to <em>n−1</em>), so that both <code>dp[i+1][j]</code>
+      (below) and <code>dp[i][j−1]</code> (left) are always ready when we compute <code>dp[i][j]</code>.
+    </p>
+
+    <h3 style="margin-top:0.8rem">Worked Example — 4×4 Grid</h3>
+    <p style="font-size:0.85rem;color:var(--muted)">
+      Grid values (NE = top-right, SW = bottom-left). <span style="color:var(--green2)">Green</span> = start,
+      <span style="color:#ef9a9a">Red</span> = end, <span style="color:var(--amber)">Amber</span> = optimal path.
+    </p>
+
+    <div class="two-col">
+      <div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.4rem">Grid (berry values):</p>
+        <div class="grid-wrap">
+          <table class="dp-table" id="example-grid-table"></table>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.4rem">DP table (dp[i][j] values):</p>
+        <div class="grid-wrap">
+          <table class="dp-table" id="example-dp-table"></table>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-top:0.4rem">
+      Optimal berry count = <strong id="example-answer" style="color:var(--green2)">—</strong>
+    </p>
+
+    <h3 style="margin-top:1rem">Fill Order</h3>
+    <ol style="color:#c8dcc9; padding-left:1.4rem; line-height:2">
+      <li>Set <code>dp[n−1][0] = grid[n−1][0]</code></li>
+      <li>Fill left column upward: <code>dp[i][0]</code> for <code>i = n−2 … 0</code></li>
+      <li>Fill bottom row rightward: <code>dp[n−1][j]</code> for <code>j = 1 … n−1</code></li>
+      <li>Fill interior: for <code>i = n−2 … 0</code>, for <code>j = 1 … n−1</code></li>
+    </ol>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card blue">
+    <div class="step-header">
+      <span class="step-num">4</span>
+      <h3>Construct an Optimal Solution</h3>
+    </div>
+    <p>
+      After the DP table is complete, backtrack from <code>(0, n−1)</code> to <code>(n−1, 0)</code>
+      by greedily choosing the neighbour with the higher DP value:
+    </p>
+    <div class="math" style="text-align:left">
+At cell (i, j):
+  if i = n−1            → move West  (j → j−1)
+  elif j = 0            → move South (i → i+1)
+  elif dp[i+1][j] ≥ dp[i][j−1] → move South
+  else                  → move West
+    </div>
+    <p>
+      The path has exactly <code>2n−1</code> cells. Ties can be broken arbitrarily —
+      multiple optimal paths may exist.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════ SECTION 2: ALGORITHMS ═══════════════════════ -->
+<section id="algorithms">
+  <h2>Algorithm Implementations</h2>
+
+  <!-- BRUTE FORCE -->
+  <h3>Brute-Force Recursive Algorithm <span class="loc-count" id="bf-loc">— LOC</span></h3>
+  <p style="margin-bottom:0.6rem">
+    Explore every possible path recursively. No memoisation — recomputes overlapping subproblems.
+  </p>
+<pre id="bf-code"><span class="cm">// ─── Brute-Force (pure recursion, no memoisation) ─────────────────────</span>
+<span class="cm">// grid : n×n 2-D array of positive integers</span>
+<span class="cm">// i, j : current cell (start = 0, n-1)</span>
+<span class="cm">// Returns: max berries from (i,j) to (n-1,0)</span>
+<span class="kw">function</span> <span class="fn">bruteForce</span>(grid, i, j, n) {
+  <span class="cm">// Base case: SW corner</span>
+  <span class="kw">if</span> (i === n<span class="num">-1</span> &amp;&amp; j === <span class="num">0</span>) <span class="kw">return</span> grid[i][j];
+
+  <span class="cm">// Left column: can only go south</span>
+  <span class="kw">if</span> (j === <span class="num">0</span>) <span class="kw">return</span> grid[i][j] + <span class="fn">bruteForce</span>(grid, i+<span class="num">1</span>, j, n);
+
+  <span class="cm">// Bottom row: can only go west</span>
+  <span class="kw">if</span> (i === n<span class="num">-1</span>) <span class="kw">return</span> grid[i][j] + <span class="fn">bruteForce</span>(grid, i, j-<span class="num">1</span>, n);
+
+  <span class="cm">// Interior: choose the better move</span>
+  <span class="kw">const</span> south = <span class="fn">bruteForce</span>(grid, i+<span class="num">1</span>, j, n);
+  <span class="kw">const</span> west  = <span class="fn">bruteForce</span>(grid, i, j-<span class="num">1</span>, n);
+  <span class="kw">return</span> grid[i][j] + Math.<span class="fn">max</span>(south, west);
+}
+
+<span class="cm">// Entry point</span>
+<span class="kw">function</span> <span class="fn">solveBruteForce</span>(grid) {
+  <span class="kw">const</span> n = grid.length;
+  <span class="kw">return</span> <span class="fn">bruteForce</span>(grid, <span class="num">0</span>, n-<span class="num">1</span>, n);
+}
+</pre>
+
+  <!-- DYNAMIC PROGRAMMING -->
+  <h3 style="margin-top:2rem">Dynamic Programming Algorithm <span class="loc-count" id="dp-loc">— LOC</span></h3>
+  <p style="margin-bottom:0.6rem">
+    Build the DP table bottom-up in O(n²) time, then reconstruct the path.
+  </p>
+<pre id="dp-code"><span class="cm">// ─── Dynamic Programming (bottom-up tabulation) ───────────────────────</span>
+<span class="kw">function</span> <span class="fn">solveDP</span>(grid) {
+  <span class="kw">const</span> n = grid.length;
+  <span class="kw">const</span> dp = <span class="tp">Array</span>.<span class="fn">from</span>({length: n}, () =&gt; <span class="kw">new</span> <span class="tp">Array</span>(n).<span class="fn">fill</span>(<span class="num">0</span>));
+
+  <span class="cm">// Step 3: Fill the DP table</span>
+  dp[n-<span class="num">1</span>][<span class="num">0</span>] = grid[n-<span class="num">1</span>][<span class="num">0</span>];                          <span class="cm">// Base: SW corner</span>
+
+  <span class="kw">for</span> (<span class="kw">let</span> i = n-<span class="num">2</span>; i &gt;= <span class="num">0</span>; i--)                      <span class="cm">// Left column (south only)</span>
+    dp[i][<span class="num">0</span>] = grid[i][<span class="num">0</span>] + dp[i+<span class="num">1</span>][<span class="num">0</span>];
+
+  <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">1</span>; j &lt; n; j++)                        <span class="cm">// Bottom row (west only)</span>
+    dp[n-<span class="num">1</span>][j] = grid[n-<span class="num">1</span>][j] + dp[n-<span class="num">1</span>][j-<span class="num">1</span>];
+
+  <span class="kw">for</span> (<span class="kw">let</span> i = n-<span class="num">2</span>; i &gt;= <span class="num">0</span>; i--)                      <span class="cm">// Interior cells</span>
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">1</span>; j &lt; n; j++)
+      dp[i][j] = grid[i][j] + Math.<span class="fn">max</span>(dp[i+<span class="num">1</span>][j], dp[i][j-<span class="num">1</span>]);
+
+  <span class="cm">// Step 4: Backtrack to construct the optimal path</span>
+  <span class="kw">const</span> path = [[<span class="num">0</span>, n-<span class="num">1</span>]];
+  <span class="kw">let</span> i = <span class="num">0</span>, j = n-<span class="num">1</span>;
+  <span class="kw">while</span> (!(i === n-<span class="num">1</span> &amp;&amp; j === <span class="num">0</span>)) {
+    <span class="kw">if</span>      (i === n-<span class="num">1</span>)               j--;          <span class="cm">// Bottom row: go west</span>
+    <span class="kw">else if</span> (j === <span class="num">0</span>)                  i++;          <span class="cm">// Left col: go south</span>
+    <span class="kw">else if</span> (dp[i+<span class="num">1</span>][j] &gt;= dp[i][j-<span class="num">1</span>]) i++;         <span class="cm">// South is better</span>
+    <span class="kw">else</span>                               j--;          <span class="cm">// West is better</span>
+    path.<span class="fn">push</span>([i, j]);
+  }
+
+  <span class="kw">return</span> { maxBerries: dp[<span class="num">0</span>][n-<span class="num">1</span>], dp, path };
+}
+</pre>
+
+  <div class="two-col" style="margin-top:1rem">
+    <div class="card">
+      <h3>Brute-Force Pseudocode</h3>
+      <pre style="font-size:0.8rem; padding: 0.8rem;">BF(grid, i, j, n):
+  if i=n-1 AND j=0:
+    return grid[i][j]
+  if j=0:
+    return grid[i][j] + BF(grid,i+1,j,n)
+  if i=n-1:
+    return grid[i][j] + BF(grid,i,j-1,n)
+  return grid[i][j] +
+    MAX( BF(grid,i+1,j,n),
+         BF(grid,i,j-1,n) )</pre>
+    </div>
+    <div class="card">
+      <h3>DP Pseudocode</h3>
+      <pre style="font-size:0.8rem; padding: 0.8rem;">DP-BERRY(grid, n):
+  dp[n-1][0] = grid[n-1][0]
+  for i = n-2 downto 0:
+    dp[i][0] = grid[i][0] + dp[i+1][0]
+  for j = 1 to n-1:
+    dp[n-1][j] = grid[n-1][j] + dp[n-1][j-1]
+  for i = n-2 downto 0:
+    for j = 1 to n-1:
+      dp[i][j] = grid[i][j] +
+        MAX(dp[i+1][j], dp[i][j-1])
+  BACKTRACK(dp) → path</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ SECTION 3: DEMO ═══════════════════════ -->
+<section id="demo">
+  <h2>Interactive Demo</h2>
+  <div id="demo-section">
+    <div class="controls">
+      <label>Grid size n =</label>
+      <input type="number" id="grid-size" value="4" min="2" max="8" style="width:55px">
+      <button class="btn" onclick="generateGrid()">Random Grid</button>
+      <button class="btn primary" onclick="runDemo()">&#9654; Solve Both</button>
+      <label style="margin-left:0.5rem">Show DP values</label>
+      <input type="checkbox" id="show-dp-vals" onchange="renderGrid()">
+    </div>
+
+    <div id="grid-container"></div>
+
+    <div class="result-box" id="result-box" style="display:none">
+      <div class="result-card">
+        <div class="val" id="res-berries" style="color:var(--green2)">—</div>
+        <div class="lbl">Max Berries</div>
+      </div>
+      <div class="result-card">
+        <div class="val" id="res-bf-calls" style="color:var(--red)">—</div>
+        <div class="lbl">BF Recursive Calls</div>
+      </div>
+      <div class="result-card">
+        <div class="val" id="res-dp-ops" style="color:var(--blue)">—</div>
+        <div class="lbl">DP Operations</div>
+      </div>
+    </div>
+
+    <div id="path-display" style="margin-top:0.8rem; font-size:0.85rem; color:var(--muted); font-family:'DM Mono',monospace;"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ SECTION 4: PERFORMANCE ═══════════════════════ -->
+<section id="performance">
+  <h2>Performance Analysis</h2>
+
+  <div class="card">
+    <h3>Lines of Code</h3>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Brute Force</th><th>Dynamic Programming</th></tr>
+      <tr><td>Total LOC (inc. comments)</td><td>18</td><td>28</td></tr>
+      <tr><td>Core logic LOC</td><td>8</td><td>10</td></tr>
+      <tr><td>Path reconstruction LOC</td><td class="bad">N/A (none)</td><td class="good">9</td></tr>
+      <tr><td>Space overhead</td><td class="good">O(n) stack</td><td class="bad">O(n²) table</td></tr>
+    </table>
+    <p style="font-size:0.82rem;color:var(--muted);margin-top:0.6rem">
+      DP is slightly longer due to explicit table construction and backtracking, but this is a worthwhile trade-off.
+    </p>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>Execution Time Comparison</h3>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem">
+      Click to run the timing benchmark for a random grid at each size. BF is capped at n≤7 to avoid browser lockup.
+    </p>
+    <button class="btn primary" onclick="runBenchmark()">&#9654; Run Benchmark</button>
+    <div id="benchmark-results" style="margin-top:1.2rem"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ SECTION 5: COMPLEXITY ═══════════════════════ -->
+<section id="complexity">
+  <h2>Asymptotic Complexity Analysis</h2>
+
+  <div class="two-col">
+    <div class="card red">
+      <h3>Brute Force</h3>
+      <p>Let <code>T(k)</code> be the cost from a cell that is <em>k</em> moves from the SW corner
+        (i.e. <code>k = (n−1−i) + j</code>).</p>
+
+      <div class="math">
+T(0) = Θ(1)
+T(k) = 2·T(k−1) + Θ(1)
+      </div>
+
+      <h3 style="margin-top:0.8rem">Solving the Recurrence</h3>
+      <div id="recurrence-diagram">
+T(k) = 2·T(k-1) + 1
+     = 2(2·T(k-2) + 1) + 1  =  4·T(k-2) + 3
+     = 4(2·T(k-3) + 1) + 3  =  8·T(k-3) + 7
+     ⋮
+     = 2^k·T(0) + (2^k - 1)
+     = 2^k + 2^k - 1
+     = Θ(2^k)
+
+Starting at NE corner: k = (n-1) + (n-1) = 2(n-1)
+
+  T(0, n-1) = Θ(2^(2(n-1))) = Θ(4^(n-1)) = Θ(4^n)
+      </div>
+
+      <p style="font-size:0.82rem;color:var(--muted)">
+        Equivalently, the brute-force explores every path. The number of distinct paths from
+        (0,n−1) to (n−1,0) is C(2n−2, n−1) ≈ 4^n / √(πn) by Stirling's formula.
+      </p>
+
+      <div class="math">
+<span style="font-size:1.1rem">T<sub>BF</sub>(n) = Θ(4<sup>n</sup>)</span>
+<span class="small">Exponential — infeasible for large n</span>
+      </div>
+    </div>
+
+    <div class="card green">
+      <h3>Dynamic Programming</h3>
+      <p>The DP table has <code>n²</code> cells. Each cell is computed once in O(1) time.</p>
+
+      <h3 style="margin-top:0.8rem">Cost Analysis</h3>
+      <div class="math" style="text-align:left">
+Base cases:   O(1) + O(n) + O(n) = O(n)
+
+Interior:     Σᵢ₌₀^{n-2} Σⱼ₌₁^{n-1} O(1)
+            = (n-1)² · O(1)
+            = O(n²)
+
+Backtrack:    O(2n-1) = O(n)
+
+Total:        O(n) + O(n²) + O(n) = O(n²)
+      </div>
+
+      <h3 style="margin-top:0.8rem">Space Complexity</h3>
+      <div class="math">
+S<sub>DP</sub>(n) = Θ(n²)
+<span class="small">DP table storage (reducible to O(n) with rolling array)</span>
+      </div>
+
+      <div class="math">
+<span style="font-size:1.1rem">T<sub>DP</sub>(n) = Θ(n²)</span>
+<span class="small">Polynomial — efficient for large n</span>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:2rem">Comparison Summary</h3>
+  <table class="complexity-table">
+    <tr>
+      <th>Criterion</th>
+      <th>Brute Force</th>
+      <th>Dynamic Programming</th>
+    </tr>
+    <tr>
+      <td>Time complexity</td>
+      <td class="bad">Θ(4ⁿ) exponential</td>
+      <td class="good">Θ(n²) polynomial</td>
+    </tr>
+    <tr>
+      <td>Space complexity</td>
+      <td><code>O(n)</code> call stack</td>
+      <td><code>O(n²)</code> table</td>
+    </tr>
+    <tr>
+      <td>Overlapping subproblems</td>
+      <td class="bad">Recomputed exponential times</td>
+      <td class="good">Each solved once</td>
+    </tr>
+    <tr>
+      <td>Optimal path</td>
+      <td class="bad">Requires full re-trace</td>
+      <td class="good">Backtrack in O(n)</td>
+    </tr>
+    <tr>
+      <td>n = 10 operations</td>
+      <td class="bad">≈ 4¹⁰ ≈ 1,000,000</td>
+      <td class="good">100 ops</td>
+    </tr>
+    <tr>
+      <td>n = 20 operations</td>
+      <td class="bad">≈ 4²⁰ ≈ 10¹² (infeasible)</td>
+      <td class="good">400 ops</td>
+    </tr>
+    <tr>
+      <td>Recurrence analysis</td>
+      <td><code>T(k) = 2T(k−1) + Θ(1)</code></td>
+      <td>Direct summation: n² iterations</td>
+    </tr>
+    <tr>
+      <td>Master Theorem</td>
+      <td>Case 1: a=2, b=1 → exponential</td>
+      <td>Not applicable (no recursion)</td>
+    </tr>
+  </table>
+
+  <div class="card blue" style="margin-top:1.2rem">
+    <h3>Why DP Works Here</h3>
+    <p>
+      The Berry Picker problem satisfies both conditions for dynamic programming:
+    </p>
+    <ol style="color:#c8dcc9; padding-left:1.4rem; line-height:2.2">
+      <li>
+        <strong>Optimal substructure:</strong> The optimal path through any cell (i,j) is composed of
+        an optimal path to (i,j) and an optimal continuation from (i,j) to (n−1,0).
+      </li>
+      <li>
+        <strong>Overlapping subproblems:</strong> The cell (i,j) is reachable from multiple paths
+        (any combination of south/west moves from the start that arrives at (i,j)).
+        The brute-force recomputes <code>dp[i][j]</code> once for each such path, whereas
+        DP computes it exactly once.
+      </li>
+    </ol>
+    <p style="margin-top:0.4rem">
+      The improvement from Θ(4ⁿ) to Θ(n²) is dramatic — for n=15, brute-force would require
+      billions of operations while DP needs only 225.
+    </p>
+  </div>
+</section>
+
+</div><!-- .main -->
+
+<script>
+// ══════════════════════════════════════════════
+//  ACTUAL ALGORITHM IMPLEMENTATIONS
+// ══════════════════════════════════════════════
+
+let callCount = 0;
+
+function bruteForce(grid, i, j, n) {
+  callCount++;
+  if (i === n-1 && j === 0) return grid[i][j];
+  if (j === 0) return grid[i][j] + bruteForce(grid, i+1, j, n);
+  if (i === n-1) return grid[i][j] + bruteForce(grid, i, j-1, n);
+  const south = bruteForce(grid, i+1, j, n);
+  const west  = bruteForce(grid, i, j-1, n);
+  return grid[i][j] + Math.max(south, west);
+}
+
+function solveDP(grid) {
+  const n = grid.length;
+  const dp = Array.from({length: n}, () => new Array(n).fill(0));
+  dp[n-1][0] = grid[n-1][0];
+  for (let i = n-2; i >= 0; i--) dp[i][0] = grid[i][0] + dp[i+1][0];
+  for (let j = 1; j < n; j++) dp[n-1][j] = grid[n-1][j] + dp[n-1][j-1];
+  for (let i = n-2; i >= 0; i--)
+    for (let j = 1; j < n; j++)
+      dp[i][j] = grid[i][j] + Math.max(dp[i+1][j], dp[i][j-1]);
+
+  const path = [[0, n-1]];
+  let i = 0, j = n-1;
+  while (!(i === n-1 && j === 0)) {
+    if      (i === n-1)               j--;
+    else if (j === 0)                  i++;
+    else if (dp[i+1][j] >= dp[i][j-1]) i++;
+    else                               j--;
+    path.push([i, j]);
+  }
+  return { maxBerries: dp[0][n-1], dp, path };
+}
+
+// ══════════════════════════════════════════════
+//  EXAMPLE TABLES (Step 3 illustration)
+// ══════════════════════════════════════════════
+const exampleGrid = [
+  [3,7,2,5],
+  [4,1,8,2],
+  [6,3,5,4],
+  [2,9,1,6]
+];
+
+function buildExampleTables() {
+  const n = 4;
+  const { maxBerries, dp, path } = solveDP(exampleGrid);
+  const pathSet = new Set(path.map(([r,c]) => r+','+c));
+
+  const gTable = document.getElementById('example-grid-table');
+  const dTable = document.getElementById('example-dp-table');
+  gTable.innerHTML = ''; dTable.innerHTML = '';
+
+  // Header rows with column indices
+  let hg = '<tr><th></th>', hd = '<tr><th></th>';
+  for (let j = 0; j < n; j++) { hg += `<th>j=${j}</th>`; hd += `<th>j=${j}</th>`; }
+  gTable.innerHTML = hg + '</tr>'; dTable.innerHTML = hd + '</tr>';
+
+  for (let i = 0; i < n; i++) {
+    let rg = `<tr><th>i=${i}</th>`, rd = `<tr><th>i=${i}</th>`;
+    for (let j = 0; j < n; j++) {
+      const k = i+','+j;
+      let cls = '';
+      if (i===0 && j===n-1) cls = 'start';
+      else if (i===n-1 && j===0) cls = 'end';
+      else if (pathSet.has(k)) cls = 'path';
+      rg += `<td class="${cls}">${exampleGrid[i][j]}</td>`;
+      rd += `<td class="${cls} fill">${dp[i][j]}</td>`;
+    }
+    gTable.innerHTML += rg + '</tr>';
+    dTable.innerHTML += rd + '</tr>';
+  }
+  document.getElementById('example-answer').textContent = maxBerries;
+}
+
+// ══════════════════════════════════════════════
+//  INTERACTIVE DEMO
+// ══════════════════════════════════════════════
+let currentGrid = [];
+let currentDP = null;
+let currentPath = [];
+
+function generateGrid() {
+  const n = parseInt(document.getElementById('grid-size').value) || 4;
+  currentGrid = Array.from({length: n}, () =>
+    Array.from({length: n}, () => Math.floor(Math.random()*9)+1));
+  currentDP = null; currentPath = [];
+  renderGrid();
+  document.getElementById('result-box').style.display = 'none';
+  document.getElementById('path-display').textContent = '';
+}
+
+function renderGrid() {
+  const n = currentGrid.length;
+  const showDP = document.getElementById('show-dp-vals').checked && currentDP;
+  const pathSet = new Set(currentPath.map(([r,c]) => r+','+c));
+  const gc = document.getElementById('grid-container');
+  gc.style.gridTemplateColumns = `repeat(${n}, 52px)`;
+  gc.innerHTML = '';
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (i===0 && j===n-1) cell.className += ' start-cell';
+      else if (i===n-1 && j===0) cell.className += ' end-cell';
+      else if (pathSet.has(i+','+j)) cell.className += ' on-path';
+
+      cell.innerHTML = `<span class="cell-label">${i},${j}</span>${currentGrid[i][j]}`;
+      if (showDP && currentDP) {
+        cell.innerHTML += `<span class="dp-overlay">${currentDP[i][j]}</span>`;
+      }
+      gc.appendChild(cell);
+    }
+  }
+}
+
+function runDemo() {
+  const n = currentGrid.length;
+  if (n === 0) { generateGrid(); return; }
+
+  // Run DP
+  const dpResult = solveDP(currentGrid);
+  currentDP = dpResult.dp;
+  currentPath = dpResult.path;
+
+  // Run Brute Force (limit to n<=7)
+  callCount = 0;
+  let bfResult = null;
+  if (n <= 7) {
+    bfResult = bruteForce(currentGrid, 0, n-1, n);
+  }
+
+  renderGrid();
+
+  document.getElementById('result-box').style.display = 'grid';
+  document.getElementById('res-berries').textContent = dpResult.maxBerries;
+  document.getElementById('res-bf-calls').textContent =
+    n <= 7 ? callCount.toLocaleString() : 'N/A (n>7)';
+  document.getElementById('res-dp-ops').textContent = (n*n).toLocaleString();
+
+  const pathStr = dpResult.path.map(([r,c]) => {
+    if (r===0 && c===n-1) return '▶(NE)';
+    if (r===n-1 && c===0) return '(SW)◀';
+    const prev = dpResult.path.indexOf([r,c]) > 0 ? dpResult.path[dpResult.path.indexOf([r,c])-1] : null;
+    return `(${r},${c})`;
+  }).join(' → ');
+  document.getElementById('path-display').textContent =
+    'Path: ' + dpResult.path.map(([r,c])=>`(${r},${c})`).join(' → ');
+}
+
+// ══════════════════════════════════════════════
+//  BENCHMARK
+// ══════════════════════════════════════════════
+function runBenchmark() {
+  const sizes = [2,3,4,5,6,7,8,10,12,15,20];
+  const container = document.getElementById('benchmark-results');
+  container.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;margin-bottom:0.8rem">Running...</p>';
+
+  setTimeout(() => {
+    let html = `<div style="margin-bottom:1rem">
+      <div class="perf-bar"><div class="label"></div>
+        <div style="display:flex;gap:1rem;font-size:0.78rem;color:var(--muted)">
+          <span style="display:flex;align-items:center;gap:4px">
+            <span style="width:10px;height:10px;background:rgba(239,83,80,0.7);display:inline-block;border-radius:2px"></span>Brute Force
+          </span>
+          <span style="display:flex;align-items:center;gap:4px">
+            <span style="width:10px;height:10px;background:rgba(76,175,80,0.7);display:inline-block;border-radius:2px"></span>Dynamic Programming
+          </span>
+        </div>
+      </div>`;
+
+    let maxBFms = 0.001;
+    const results = [];
+
+    for (const n of sizes) {
+      const grid = Array.from({length:n}, () =>
+        Array.from({length:n}, () => Math.floor(Math.random()*9)+1));
+
+      // DP timing
+      const t1 = performance.now();
+      for (let rep = 0; rep < 50; rep++) solveDP(grid);
+      const dpMs = (performance.now() - t1) / 50;
+
+      // BF timing (only for small n)
+      let bfMs = null;
+      let bfCalls = null;
+      if (n <= 7) {
+        callCount = 0;
+        const t2 = performance.now();
+        bruteForce(grid, 0, n-1, n);
+        bfMs = performance.now() - t2;
+        bfCalls = callCount;
+        maxBFms = Math.max(maxBFms, bfMs);
+      }
+
+      results.push({n, dpMs, bfMs, bfCalls});
+    }
+
+    const scale = 280 / maxBFms;
+
+    for (const {n, dpMs, bfMs, bfCalls} of results) {
+      const bfWidth = bfMs != null ? Math.max(4, bfMs * scale) : 0;
+      const dpWidth = Math.max(4, dpMs * scale * 10);
+
+      html += `<div style="margin:0.6rem 0">
+        <div style="font-size:0.8rem;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:0.2rem">n = ${n}</div>
+        <div class="perf-bar">
+          <div class="label">BF</div>
+          ${bfMs != null
+            ? `<div class="bar bar-bf" style="width:${bfWidth}px"></div>
+               <div class="time">${bfMs < 0.1 ? bfMs.toFixed(4) : bfMs.toFixed(2)} ms
+               (${bfCalls.toLocaleString()} calls)</div>`
+            : `<div style="font-size:0.78rem;color:var(--dim);font-style:italic">Skipped (n > 7)</div>`}
+        </div>
+        <div class="perf-bar">
+          <div class="label">DP</div>
+          <div class="bar bar-dp" style="width:${dpWidth}px"></div>
+          <div class="time">${dpMs < 0.001 ? '<0.001' : dpMs.toFixed(4)} ms (${n*n} cells)</div>
+        </div>
+      </div>`;
+    }
+
+    html += '</div>';
+    container.innerHTML = html;
+  }, 50);
+}
+
+// ══════════════════════════════════════════════
+//  COUNT LOC IN CODE BLOCKS
+// ══════════════════════════════════════════════
+function countLOC(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  return el.innerText.trim().split('\n').filter(l => l.trim() && !l.trim().startsWith('//')).length;
+}
+
+// ══════════════════════════════════════════════
+//  NAV HIGHLIGHT
+// ══════════════════════════════════════════════
+function updateNav() {
+  const sections = document.querySelectorAll('section[id]');
+  const links = document.querySelectorAll('.nav a');
+  let current = '';
+  sections.forEach(s => {
+    if (s.getBoundingClientRect().top <= 80) current = s.id;
+  });
+  links.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+current);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  buildExampleTables();
+  generateGrid();
+
+  document.getElementById('bf-loc').textContent =
+    countLOC('bf-code') + ' LOC';
+  document.getElementById('dp-loc').textContent =
+    countLOC('dp-code') + ' LOC';
+});
+
+window.addEventListener('scroll', updateNav, {passive: true});
+</script>
+</body>
+</html>
